@@ -59,7 +59,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          
           git add -A
+
+          git reset -- .github/workflows/android-apk.yml
+          git reset -- .github/workflows/zip-import.yml
+
+          if git diff --cached --quiet; then
+          
 
           if git diff --cached --quiet; then
             echo "No changes to save"
