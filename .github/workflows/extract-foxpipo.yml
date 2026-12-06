@@ -14,27 +14,45 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Find and extract ZIP
+      - name: Extract project correctly
         shell: bash
         run: |
+          set -e
+
           mapfile -t ZIP_FILES < <(
-            find . -type f -iname '*.zip' \
-              -not -path './.git/*'
+            find . -maxdepth 1 -type f -iname '*.zip'
           )
 
           if [ "${#ZIP_FILES[@]}" -ne 1 ]; then
             echo "Expected exactly one ZIP file."
-            echo "Found: ${#ZIP_FILES[@]}"
-            find . -type f -iname '*.zip'
             exit 1
           fi
 
-          echo "Extracting: ${ZIP_FILES[0]}"
-          unzip -o "${ZIP_FILES[0]}" -d .
+          TMP_DIR=$(mktemp -d)
+          unzip -q "${ZIP_FILES[0]}" -d "$TMP_DIR"
 
-          test -f index.html
+          INDEX_FILE=$(find "$TMP_DIR" -type f -name index.html -print -quit)
+
+          if [ -z "$INDEX_FILE" ]; then
+            echo "ERROR: index.html not found."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$INDEX_FILE")
+
+          echo "Project folder: $PROJECT_DIR"
+
+          cp -a "$PROJECT_DIR"/. .
 
           rm "${ZIP_FILES[0]}"
+          rm -rf "$TMP_DIR"
+
+          test -f index.html
+          test -d css
+          test -d js
+          test -d android
+
+          echo "FOXPIPO extraction successful."
 
       - name: Commit extracted project
         run: |
@@ -46,7 +64,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to save"
           else
-            git commit -m "Install FOXPIPO v0.17.0"
+            git commit -m "Install FOXPIPO v0.17.1"
             git push
           fi
           
